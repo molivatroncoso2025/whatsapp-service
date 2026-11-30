@@ -1,0 +1,15 @@
+{
+  "name": "erp-whatsapp-service",
+  "version": "1.0.0",
+  "description": "Servicio local de WhatsApp con QR para envío de cotizaciones PDF desde el ERP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.16",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
+  }
+}
+
