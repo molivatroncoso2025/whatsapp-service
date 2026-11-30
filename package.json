@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Servicio local de WhatsApp con QR para envío de cotizaciones PDF desde el ERP",
   "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "start": "node server.js"
   },

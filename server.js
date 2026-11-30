@@ -18,7 +18,10 @@ const {
 
 const PORT = parseInt(process.env.WA_PORT || process.env.PORT || '3088', 10);
 const HOST = process.env.WA_HOST || (process.env.PORT ? '0.0.0.0' : '127.0.0.1');
-const AUTH_DIR = path.join(__dirname, 'auth_info');
+const AUTH_DIR = process.env.WA_AUTH_DIR
+    ? path.resolve(process.env.WA_AUTH_DIR)
+    : path.join(__dirname, 'auth_info');
+const API_KEY = (process.env.WA_API_KEY || '').trim();
 
 const logger = pino({ level: 'silent' });
 
@@ -278,7 +281,7 @@ function sendJson(res, statusCode, payload) {
         'Content-Type': 'application/json; charset=utf-8',
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Allow-Headers': 'Content-Type, X-WA-Key',
     });
     res.end(body);
 }
@@ -313,7 +316,7 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(204, {
             'Access-Control-Allow-Origin': '*',
             'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type',
+            'Access-Control-Allow-Headers': 'Content-Type, X-WA-Key',
         });
         return res.end();
     }
@@ -321,8 +324,25 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${HOST}:${PORT}`);
     const pathname = url.pathname;
 
+    // Healthcheck público para Railway/Render (sin datos sensibles)
+    if (req.method === 'GET' && pathname === '/health') {
+        return sendJson(res, 200, { success: true, ok: true, serviceOnline: true });
+    }
+
+    // Validación opcional de API Key cuando WA_API_KEY está configurada en producción
+    if (API_KEY) {
+        const sentKey = String(req.headers['x-wa-key'] || '').trim();
+        if (sentKey !== API_KEY) {
+            return sendJson(res, 401, {
+                success: false,
+                serviceOnline: true,
+                error: 'No autorizado: la Clave API (WA_API_KEY) no coincide.',
+            });
+        }
+    }
+
     try {
-        if (req.method === 'GET' && (pathname === '/status' || pathname === '/health')) {
+        if (req.method === 'GET' && pathname === '/status') {
             return sendJson(res, 200, {
                 success: true,
                 serviceOnline: true,
